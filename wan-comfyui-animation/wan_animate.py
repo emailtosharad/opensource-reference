@@ -26,8 +26,9 @@ DEFAULT_VAE = "wan_2.1_vae.safetensors"
 DEFAULT_CLIP_VISION = "clip_vision_h.safetensors"
 DEFAULT_LORA = "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors"
 DEFAULT_NEGATIVE = (
-    "blurry, distorted, deformed faces, extra limbs, green tint, yellow tint, "
-    "dot matrix, crosshatch, noisy, low quality, fast chaotic motion, morphing"
+    "blurry, distorted, deformed faces, clean-shaven, beardless, missing moustache, "
+    "altered face, extra limbs, green tint, yellow tint, dot matrix, crosshatch, "
+    "noisy, low quality, fast chaotic motion, morphing"
 )
 
 
@@ -156,6 +157,7 @@ def build_prompt(
                 "vae": ["3", 0],
                 "clip_vision_output": ["6", 0],
                 "start_image": ["5", 0],
+                "ref_pad_image": ["5", 0],
                 "width": 832,
                 "height": 480,
                 "length": frames,
