@@ -157,7 +157,6 @@ def build_prompt(
                 "vae": ["3", 0],
                 "clip_vision_output": ["6", 0],
                 "start_image": ["5", 0],
-                "ref_pad_image": ["5", 0],
                 "width": 832,
                 "height": 480,
                 "length": frames,
