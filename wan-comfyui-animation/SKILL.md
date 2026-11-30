@@ -60,15 +60,20 @@ If a fresh Colab/Kaggle instance is missing the verified weights, run these cell
 Use [wan_animate.py](./scripts/wan_animate.py) to run preflight checks, resize any source graphic to `832×480` (LANCZOS), upload it, queue the workflow, download the resulting `.mp4`, and extract 3 QC frames + preview `.gif`:
 
 ```bash
-# 1. Preflight check on remote ComfyUI server
+# 1. Pre-validate a prompt locally (no Colab server needed)
+python3 ~/.gemini/config/skills/wan-comfyui-animation/scripts/wan_animate.py \
+  --validate-only --frames 49 \
+  --prompt "2D Indian literary storybook gouache animation. The characters gently speak and gesture warmly while leaves sway in the breeze. The camera holds steady."
+
+# 2. Preflight check on remote ComfyUI server
 python3 ~/.gemini/config/skills/wan-comfyui-animation/scripts/wan_animate.py \
   --url https://<tunnel>.trycloudflare.com --check
 
-# 2. Animate a story still (Turbo 6-step mode)
+# 3. Animate a story still (Turbo 6-step mode — auto-validates prompt before upload)
 python3 ~/.gemini/config/skills/wan-comfyui-animation/scripts/wan_animate.py \
   --url https://<tunnel>.trycloudflare.com \
   --image "/path/to/Shot.png" \
-  --prompt "2D Indian literary storybook gouache animation, characters gently speaking and gesturing warmly, soft breeze in flowering branches" \
+  --prompt "2D Indian literary storybook gouache animation. Characters gently speak and gesture warmly while leaves sway in the breeze. The camera holds steady." \
   --out-dir "/path/to/output_dir"
 ```
 

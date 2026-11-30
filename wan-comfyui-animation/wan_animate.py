@@ -252,19 +252,81 @@ def build_prompt(
     return prompt
 
 
+TAG_SOUP_TERMS = (
+    "8k", "4k", "masterpiece", "best quality", "ultra detailed", "ultra-detailed",
+    "trending on artstation", "unreal engine", "octane render", "hyperrealistic",
+)
+CAMERA_TERMS = (
+    "camera", "push-in", "push in", "pull-back", "pull back", "dolly",
+    "pan", "tilt", "zoom", "orbit", "tracking", "static", "locked", "steady",
+)
+MOTION_VERBS = (
+    "walk", "turn", "smile", "blink", "nod", "raise", "speak", "talk", "gesture",
+    "sway", "flicker", "ripple", "drift", "float", "breathe", "move", "step",
+    "bow", "weep", "laugh", "chant", "glow", "hold", "look", "fly", "leap",
+    "grip", "pour", "sit", "stand", "comfort", "greet", "argue", "wave", "run",
+)
+
+
+def validate_prompt(positive: str, frames: int, mode: str) -> tuple[bool, list[str]]:
+    """Pre-validate Wan 2.1 I2V prompt & frame count against official guidelines."""
+    errors: list[str] = []
+    lower = positive.lower()
+    words = positive.split()
+
+    if (frames - 1) % 4 != 0 or frames < 17:
+        errors.append(f"Frame count {frames} violates 4n+1 rule (use 33, 49, or 81).")
+
+    bad_tags = [t for t in TAG_SOUP_TERMS if t in lower]
+    if bad_tags:
+        errors.append(f"Remove SDXL tag-soup buzzwords: {', '.join(bad_tags)}.")
+
+    sentences = [s.strip() for s in positive.replace("!", ".").replace("?", ".").split(".") if len(s.strip()) > 3]
+    if len(sentences) < 2:
+        errors.append("Write at least 2 complete sentences (Action + Environment/Camera) instead of one tag list.")
+
+    if len(words) > 140:
+        errors.append(f"Prompt too long ({len(words)} words). Keep under 140 words.")
+
+    if not any(c in lower for c in CAMERA_TERMS):
+        errors.append("Missing explicit camera directive (e.g., 'The camera slowly pushes in.' or 'The camera holds steady.').")
+
+    if not any(v in lower for v in MOTION_VERBS):
+        errors.append("Missing active present-tense motion verbs describing what moves from Frame 1.")
+
+    return (len(errors) == 0, errors)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Animate a 2D story image using AniWan 2.1 on ComfyUI.")
-    parser.add_argument("--url", required=True, help="ComfyUI base URL (e.g. https://xxx.trycloudflare.com)")
+    parser.add_argument("--url", help="ComfyUI base URL (e.g. https://xxx.trycloudflare.com)")
     parser.add_argument("--check", action="store_true", help="Run preflight check only and exit")
+    parser.add_argument("--validate-only", action="store_true", help="Validate prompt/frames locally and exit")
+    parser.add_argument("--skip-validate", action="store_true", help="Bypass pre-submission prompt validation")
     parser.add_argument("--image", help="Path to source image (PNG/JPG)")
     parser.add_argument("--prompt", help="Positive animation prompt")
     parser.add_argument("--negative", default=DEFAULT_NEGATIVE, help="Negative prompt")
     parser.add_argument("--mode", choices=["turbo", "precision"], default="turbo", help="Sampling pipeline mode")
-    parser.add_argument("--frames", type=int, default=49, help="Frame count (49 = ~3s @ 16fps)")
+    parser.add_argument("--frames", type=int, default=49, help="Frame count (4n+1: 33, 49, or 81 @ 16fps)")
     parser.add_argument("--seed", type=int, default=778899, help="Random seed")
     parser.add_argument("--prefix", default="AniWan_Output", help="Output filename prefix")
     parser.add_argument("--out-dir", default=".", help="Directory to save downloaded MP4, frames, and GIF")
     args = parser.parse_args()
+
+    if args.validate_only:
+        if not args.prompt:
+            parser.error("--prompt is required with --validate-only")
+        ok, errs = validate_prompt(args.prompt, args.frames, args.mode)
+        if ok:
+            print(f"[PASS] Prompt & frames ({args.frames}, mode={args.mode}) pass all Wan 2.1 I2V rules.")
+            return 0
+        print("[FAIL] Prompt validation errors:")
+        for e in errs:
+            print(f"  - {e}")
+        return 1
+
+    if not args.url:
+        parser.error("--url is required unless --validate-only is set")
 
     base_url = args.url.rstrip("/")
 
@@ -272,7 +334,17 @@ def main() -> int:
         return 0 if run_preflight(base_url, args.mode) else 1
 
     if not args.image or not args.prompt:
-        parser.error("--image and --prompt are required unless --check is set")
+        parser.error("--image and --prompt are required unless --check or --validate-only is set")
+
+    if not args.skip_validate:
+        ok, errs = validate_prompt(args.prompt, args.frames, args.mode)
+        if not ok:
+            print("[FAIL] Pre-submission prompt validation failed:", file=sys.stderr)
+            for e in errs:
+                print(f"  - {e}", file=sys.stderr)
+            print("Fix the prompt or pass --skip-validate to override.", file=sys.stderr)
+            return 1
+        print("[OK] Prompt pre-validation passed.")
 
     os.makedirs(args.out_dir, exist_ok=True)
     if not run_preflight(base_url, args.mode):

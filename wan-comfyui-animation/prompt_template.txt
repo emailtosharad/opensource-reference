@@ -1,0 +1,6 @@
+# Official Wan 2.1 / AniWan I2V Prompt Template (2-3 Sentences, Explicit Camera)
+
+2D Indian literary storybook gouache animation. [CHARACTER_A] [active present-tense action + facial expression], while [CHARACTER_B] [reaction or secondary movement]. [Environmental physics: gentle breeze in leaves / flickering firelight / soft river ripples / drifting mist]. The camera [slowly pushes in / pans gently left / holds steady].
+
+# Example (Passes `wan_animate.py --validate-only`):
+# 2D Indian literary storybook gouache animation. The young woman in the red saree slowly raises her hands into a warm namaste and smiles gently, blinking naturally. Warm sunlight filters through the swaying pink flowering branches. The camera performs a slow, steady push-in.
