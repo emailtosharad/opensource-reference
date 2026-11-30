@@ -74,7 +74,22 @@ python3 ~/.gemini/config/skills/wan-comfyui-animation/scripts/wan_animate.py \
 
 ---
 
-## 5. Scene-Changing Options
+## 5. Prompt Engineering Standard (Official Wan 2.1 I2V)
+
+Follow the official Alibaba Wan 2.1 I2V structure — write **2–3 short active-voice sentences**, never comma-separated SDXL tag soup (`"8k, masterpiece"` hurts temporal coherence):
+
+```text
+2D Indian literary storybook gouache animation. [Character A] [exact physical action + expression], while [Character B] [reaction]. [Environmental physics: swaying leaves, flickering firelight, river ripples]. The camera [slowly pushes in / pans gently / holds steady].
+```
+
+* **Focus on Motion, Not Static Layout**: I2V already sees Frame 1 — spend ~80% of the prompt on what moves and changes.
+* **Always Specify Camera Motion**: State `"slow dolly push-in"`, `"gentle pan left"`, or `"locked static camera"` explicitly so Wan does not improvise random drift.
+* **Frame Count (`4n + 1` @ 16 fps)**: Use `33` (~2s), `49` (~3s), or `81` (~5s) frames.
+* **Positive-Only Control in Turbo (`cfg=1.0`)**: Negative prompts are bypassed at `cfg=1.0`; describe desired expressions/stability positively.
+
+---
+
+## 6. Scene-Changing Options
 
 When the user asks to change the scene via prompt:
 1. **Prompt-Driven Transition (`WanImageToVideo`)**: Keep Frame 1 anchored on the input image and prompt a camera pan, walk-out, or lighting shift (e.g., characters walking out through a stone arch).
@@ -84,7 +99,7 @@ When the user asks to change the scene via prompt:
 
 ---
 
-## 6. Mandatory Post-Render QC
+## 7. Mandatory Post-Render QC
 
 Always inspect the 3 extracted sample frames (`*_frame_01.png`, `*_frame_02.png`, `*_frame_03.png`) using `read_file` before reporting success:
 * Verify zero dot-matrix / crosshatch artifacts and zero neon solarization.
